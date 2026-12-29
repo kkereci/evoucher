@@ -1,0 +1,268 @@
+body {
+    font-family: 'Kumbh Sans', sans-serif !important;
+    min-height: 90vh;
+}
+
+h1, h2, h3, h4, h5, h6, p, span {
+    font-family: 'Kumbh Sans', sans-serif !important;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    color: #000000;
+}
+
+p {
+    font-weight: 400;
+    color: #000000;
+}
+
+h1 {
+    font-size: 3rem;
+}
+
+h2 {
+    font-size: 2rem;
+}
+
+.accordion-button:not(.collapsed) {
+    color: #000000;
+    background-color: #25a6dc;
+}
+
+header {
+    background-color: #288CE6 !important;
+    position: relative;
+    box-shadow: 0 4px 25px 0 #0000000f;
+}
+
+
+header nav ul {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    justify-content: center;
+    align-items: center;
+}
+
+header nav ul li {
+    margin: 0 10px;
+}
+
+header nav ul li a {
+    text-decoration: none;
+    color: white;
+    font-weight: 600!important;
+    padding: 10px;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+}
+
+header nav ul li a:hover {
+    transition:all 0.3s ease-in-out;
+}
+.btn-one {
+    position: relative;
+    display: inline-block;
+    background-color: #25a6dc;
+    font-family: 'Kumbh Sans', sans-serif !important;
+    height: 58px;
+    width: 178px;
+    padding: 0;
+    border: none;
+    color: white;
+    font-weight: bold;
+    overflow: hidden;
+    text-align: center;
+    line-height: 58px;
+    border-radius: 0;
+    transition: 0.3s ease-in-out;
+    cursor: pointer;
+    z-index: 1;
+}
+
+.btn-one span {
+    position: relative;
+    z-index: 2;
+}
+
+.btn-one::before,
+.btn-one::after {
+    content: "";
+    position: absolute;
+    width: 50%;
+    height: 100%;
+    background-color: black;
+    z-index: 0;
+    transition: all 0.3s ease;
+	opacity: 1;
+}
+
+.btn-one::before {
+    top: 100%;
+    left: 0;
+    opacity: 1;
+}
+
+.btn-one::after {
+    top: -100%;
+    right: 0;
+    opacity: 1;
+}
+
+.btn-one:hover::before {
+    top: 0;
+}
+
+.btn-one:hover::after {
+    top: 0;
+}
+
+.btn-one:hover span {
+    color: white;
+}
+
+.header-container {
+    max-width: 1536px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 90px;
+    padding: 0 !important;
+}
+
+
+.language-switcher select {
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+    min-width: 85px;
+}
+
+.language-switcher select:focus {
+    outline: none;
+    border-color: #007bff;
+}
+
+nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+nav ul li {
+    margin: 0;
+}
+
+nav ul li a {
+    text-decoration: none;
+    font-size: 16px;
+}
+
+#mobile-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    z-index: 1050;
+    display: none;
+    background: white;
+}
+
+#mobile-menu ul {
+    display: flex;
+    flex-direction: column;
+}
+
+#mobile-menu ul li {
+    padding: 10px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+#mobile-menu.show {
+    display: block;
+}
+
+#mobile-menu-toggle {
+    font-size: 24px;
+    cursor: pointer;
+    width: 80px;
+    background: unset;
+}
+
+@media (min-width: 768px) {
+    .md\:block {
+        display: block !important;
+    }
+
+    .md\:flex {
+        display: flex !important;
+    }
+
+    .hidden {
+        display: none !important;
+    }
+}
+
+.hidden-menu {
+    display: none;
+}
+
+.visible-menu {
+    display: block !important;
+    z-index: 1050 !important;
+    top: 100px !important;
+    left: 0;
+}
+.footer {
+    background: radial-gradient(
+        circle,
+        #18224a 0%,
+        #222 50%,
+        #0f0d1d 100%
+    );
+    color: white;
+    padding: 20px 0;
+    text-align: center;
+}
+
+main {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    padding: 20px;
+    background: none;
+    overflow: hidden;
+}
+
+.flex.flex-col.min-h-screen {
+    position: relative;
+    z-index: 0;
+}
+
+.flex.flex-col.min-h-screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url('/images/bg/bg.png') no-repeat center center;
+    background-size: cover;
+    background-attachment: fixed;
+    opacity: 0.4;
+    z-index: -1;
+}
+
+
+
+@media (max-width: 768px) {
+    .text-center span {
+        font-size: 16px !important;
+    }
+}
+main {
+    position: relative;
+    z-index: 0;
+}

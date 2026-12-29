@@ -1,0 +1,52 @@
+@extends('layouts.app')
+
+@section('content')
+    <div class="container">
+        <h1>Create Document Type</h1>
+        <form action="{{ route('admin.documents.store') }}" method="POST">
+            @csrf
+            <div class="mb-3">
+                <label for="main_type" class="form-label">Main Type</label>
+                <input type="text" name="main_type" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label for="value" class="form-label">Value</label>
+                <input type="text" name="value" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label for="title" class="form-label">Title</label>
+                <input type="text" name="title" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label for="description" class="form-label">Description</label>
+                <textarea name="description" class="form-control" required></textarea>
+            </div>
+            <div class="mb-3">
+                <label for="image_path" class="form-label">Image Path</label>
+                <input type="text" name="image_path" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label for="price" class="form-label">Price</label>
+                <input type="number" name="price" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label for="country" class="form-label">Country</label>
+                <select name="country" id="country" class="form-control">
+                    <!-- Allow NULL with a 'None' option -->
+                    <option value="" {{ is_null($documentType->country) ? 'selected' : '' }}>None</option>
+                    <option value="usa" {{ $documentType->country == 'usa' ? 'selected' : '' }}>USA</option>
+                    <option value="eu" {{ $documentType->country == 'eu' ? 'selected' : '' }}>EU</option>
+                    <option value="italy_greece" {{ $documentType->country == 'italy_greece' ? 'selected' : '' }}>Italy & Greece</option>
+                    <option value="uk" {{ $documentType->country == 'uk' ? 'selected' : '' }}>UK</option>
+                    <option value="albania" {{ $documentType->country == 'albania' ? 'selected' : '' }}>Albania</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="estimate">Processing time</label>
+                <input type="number" name="estimate" id="estimate" class="form-control" value="{{ old('estimate', $documentType->estimate ?? '') }}" min="1">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save</button>
+        </form>
+    </div>
+@endsection

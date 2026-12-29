@@ -1,0 +1,30 @@
+@font-face {
+  font-family: 'Kumbh Sans';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('kumbh-sans/KumbhSans-Light.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Kumbh Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('kumbh-sans/KumbhSans-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Kumbh Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('kumbh-sans/KumbhSans-bold.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Kumbh Sans';
+    font-style: normal;
+    font-weight: 900;
+    font-display: swap;
+    src: url('kumbh-sans/KumbhSans-VariableFont.wght.ttf') format('truetype');
+}
