@@ -44,13 +44,13 @@
                         <th>OrderID</th>
                         <th>Përdoruesi</th>
                         <th>Email</th>
-                        <th class="text-end">Shuma</th>
+                        <th class="text-end">Shuma origjinale</th><th class="text-end">Rimbursuar</th><th class="text-end">Neto</th>
                         <th>Valuta</th>
                         <th>Status</th>
                         <th>Burimi</th>
                         <th>Kanali</th>
                         <th>Rezultat</th>
-                        <th>TransactionID</th>
+                        <th>TransactionID</th><th>Rimbursimi</th>
                         <th>Krijuar më</th>
                     </tr>
                     </thead>
@@ -71,17 +71,20 @@
                             <td class="text-end">
                                 {{ $transaction->display_amount !== null ? number_format($transaction->display_amount, 2) : '—' }}
                             </td>
+                            <td class="text-end">{{ number_format($transaction->display_refund, 2) }}</td>
+                            <td class="text-end">{{ $transaction->display_net !== null ? number_format($transaction->display_net, 2) : '-' }}</td>
                             <td>{{ $transaction->formatted_currency ?? $transaction->currency ?? '—' }}</td>
-                            <td><span class="{{ $statusBadge }}">{{ $transaction->status ?? 'N/A' }}</span></td>
+                            <td><span class="{{ $statusBadge }}">{{ $transaction->display_refund > 0 && $transaction->status === 'success' ? 'partial refund' : ($transaction->status ?? 'N/A') }}</span></td>
                             <td>{{ strtoupper($transaction->source ?? 'credins') }}</td>
                             <td>{{ $transaction->channel ?? '—' }}</td>
                             <td>{{ $transaction->result ?? '—' }}</td>
-                            <td>{{ $transaction->transactionid ?? '—' }}</td>
+                            <td>{{ $transaction->transactionid ?? '-' }}</td>
+                            <td>@if($transaction->purchase_id && in_array(strtolower($transaction->status), ['success','refund']))<a href="{{ route('admin.refunds.show', $transaction->purchase_id) }}" class="btn btn-outline-danger btn-sm">Rimbursimi</a>@endif</td>
                             <td>{{ optional($transaction->created_at)->format('d.m.Y H:i') ?? '—' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="text-center text-muted py-4">
+                            <td colspan="14" class="text-center text-muted py-4">
                                 Nuk u gjetën transaksione për kriteret e kërkimit.
                             </td>
                         </tr>

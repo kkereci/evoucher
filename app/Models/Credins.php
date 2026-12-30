@@ -73,6 +73,16 @@ class Credins extends Model
         });
     }
 
+    public function refunds()
+    {
+        return $this->hasMany(VoucherRefund::class, 'payment_id');
+    }
+
+    public function hasRecordedRefund(): bool
+    {
+        return strtolower((string) $this->status) === 'refund' || $this->refunds()->exists();
+    }
+
     private static function stringifyValue($value)
     {
         if (is_array($value) || is_object($value)) {

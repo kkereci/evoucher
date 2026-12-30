@@ -130,6 +130,7 @@
                                 <tr>
                                     <th>Lloji</th>
                                     <th>Disponueshëm</th>
+                                    <th>Rezervuar</th>
                                     <th>Shitur</th>
                                     <th>Përdorur</th>
                                     <th>Arkivuar</th>
@@ -141,6 +142,7 @@
                                     <tr class="{{ $summary['unsold'] < 50 ? 'table-danger' : '' }}">
                                         <td>{{ $summary['type'] }}</td>
                                         <td>{{ $summary['unsold'] }}</td>
+                                        <td>{{ $summary['reserved'] }}</td>
                                         <td>{{ $summary['sold'] }}</td>
                                         <td>{{ $summary['used'] }}</td>
                                         <td>{{ $summary['closed'] }}</td>
@@ -158,9 +160,58 @@
             <!-- Ajax Search Section -->
             <div class="mt-5">
                 <h2 class="text-black text-md-center mb-4">E-Kupona</h2>
-                <div class="mb-4">
-                    <input type="text" id="ajaxSearch" class="form-control" placeholder="Kërko...">
-                </div>
+                <form id="voucherSearchForm" class="voucher-search-panel border rounded-3 p-3 p-md-4 mb-3" autocomplete="off">
+                    <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-3">
+                        <div>
+                            <div class="fw-semibold">Kërko dhe filtro kuponat</div>
+                            <div class="text-muted small">Për kërkim të shpejtë përdorni serialin, barcode-in ose OrderID. Kërkimi i përgjithshëm pranon edhe emrin dhe email-in.</div>
+                        </div>
+                        <span id="voucherSearchStatus" role="status" aria-live="polite" class="text-muted small"></span>
+                    </div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-lg-3">
+                            <label for="searchScope" class="form-label small fw-semibold">Fusha e kërkimit</label>
+                            <select id="searchScope" class="form-select">
+                                <option value="all">Të gjitha fushat</option>
+                                <option value="serial">Seriali (nga fillimi)</option>
+                                <option value="barcode">Barcode (nga fillimi)</option>
+                                <option value="order">OrderID (nga fillimi)</option>
+                                <option value="email">Email (nga fillimi)</option>
+                                <option value="buyer">Emri / mbiemri</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-5">
+                            <label for="ajaxSearch" class="form-label small fw-semibold">Kërko</label>
+                            <input type="search" id="ajaxSearch" maxlength="255" class="form-control" placeholder="Serial, barcode, emër, email, OrderID">
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <button id="voucherSearchSubmit" type="submit" class="btn btn-primary w-100">Kërko</button>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <button type="button" id="clearVoucherSearch" class="btn btn-outline-secondary w-100">Pastro</button>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label for="voucherTypeFilter" class="form-label small fw-semibold">Lloji i kuponit</label>
+                            <select id="voucherTypeFilter" class="form-select"><option value="">Të gjitha llojet</option>
+                                @foreach($voucherSummary as $summary)
+                                    <option value="{{ $summary['type'] }}">{{ $summary['type'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label for="voucherStatusFilter" class="form-label small fw-semibold">Gjendja</label>
+                            <select id="voucherStatusFilter" class="form-select">
+                                <option value="">Të gjitha gjendjet</option><option value="available">Disponueshëm</option>
+                                <option value="reserved">Rezervuar</option><option value="sold">Shitur (gjithsej)</option>
+                                <option value="used">Përdorur</option><option value="closed">Arkivuar</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label for="voucherPerPage" class="form-label small fw-semibold">Rezultate për faqe</label>
+                            <select id="voucherPerPage" class="form-select"><option value="15">15</option><option value="25">25</option><option value="50">50</option></select>
+                        </div>
+                    </div>
+                </form>
 
                 <div class="table-responsive">
                     <table class="table table-bordered">
@@ -169,7 +220,7 @@
                             <th>Serial</th>
                             <th>Voucher</th>
                             <th>Lloji</th>
-                            <th>Shitur</th>
+                            <th>Gjendja</th>
                             <th>Email</th>
                             <th>Emer</th>
                             <th>Mbiemer</th>
@@ -190,7 +241,13 @@
                                 <td>{{ $voucher->serial }}</td>
                                 <td>{{ $voucher->unique_identifier }}</td>
                                 <td>{{ $voucher->type_description }}</td>
-                                <td>{{ $voucher->is_sold ? 'Po' : 'Jo' }}</td>
+                                <td>
+                                    @if($voucher->status === 'closed') <span class="badge bg-secondary">Arkivuar</span>
+                                    @elseif($voucher->scanned_at) <span class="badge bg-success">Përdorur</span>
+                                    @elseif($voucher->is_sold) <span class="badge bg-primary">Shitur</span>
+                                    @elseif($voucher->is_reserved) <span class="badge bg-warning text-dark">Rezervuar</span>
+                                    @else <span class="badge bg-light text-dark border">Disponueshëm</span> @endif
+                                </td>
                                 <td>{{ $purchase?->email ?? 'N/A' }}{{ $multipleWarning }}</td>
                                 <td>{{ $purchase?->name ?? 'N/A' }}{{ $multipleWarning }}</td>
                                 <td>{{ $purchase?->surname ?? 'N/A' }}{{ $multipleWarning }}</td>
@@ -231,10 +288,7 @@
                                                     <button type="submit" class="btn btn-sm btn-warning">Hiq Skanimin</button>
                                                 </form>
                                             @else
-                                                <form action="{{ route('admin.refundVoucher', $voucher->id) }}" method="POST" class="mt-2" onsubmit="return confirm('A jeni i sigurt që dëshironi të ktheni këtë voucher? Ky veprim nuk mund të anullohet.')">
-                                                    @csrf
-                                                    <button type="submit" class="btn btn-sm btn-danger">Kthe Voucher (Refund)</button>
-                                                </form>
+                                                <a href="{{ route('admin.refunds.show', $purchase->id) }}" class="btn btn-sm btn-danger mt-2">Menaxho rimbursimin</a>
                                             @endif
                                         </div>
                                     </td>
@@ -249,7 +303,13 @@
                         </tbody>
                     </table>
                     <div id="vouchersPagination" class="d-flex justify-content-center mt-4">
-                        {{ $vouchers->links() }}
+                        <div class="d-flex flex-column align-items-center gap-2">
+                            <span class="text-muted small">Duke shfaqur {{ $vouchers->firstItem() ?? 0 }}–{{ $vouchers->lastItem() ?? 0 }} · Faqja {{ $vouchers->currentPage() }}</span>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-primary" data-search-page="{{ $vouchers->currentPage() - 1 }}" @disabled($vouchers->onFirstPage())>Mbrapa</button>
+                                <button type="button" class="btn btn-outline-primary" data-search-page="{{ $vouchers->currentPage() + 1 }}" @disabled(!$vouchers->hasMorePages())>Para</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -257,54 +317,82 @@
     </div>
 
     <script>
-        let debounceTimeout;
         let searchRequestSequence = 0;
+        let pendingSearch = null;
         const searchInput = document.getElementById('ajaxSearch');
+        const searchForm = document.getElementById('voucherSearchForm');
+        const searchStatus = document.getElementById('voucherSearchStatus');
+        const searchSubmit = document.getElementById('voucherSearchSubmit');
         const vouchersTableBody = document.getElementById('vouchersTableBody');
         const vouchersPagination = document.getElementById('vouchersPagination');
         window.csrfToken = '{{ csrf_token() }}';
 
-        searchInput.addEventListener('input', function () {
-            clearTimeout(debounceTimeout);
+        function readSearchFilters() {
+            return {
+                query: searchInput.value.trim(),
+                scope: document.getElementById('searchScope').value,
+                type: document.getElementById('voucherTypeFilter').value,
+                status: document.getElementById('voucherStatusFilter').value,
+                per_page: document.getElementById('voucherPerPage').value
+            };
+        }
 
-            debounceTimeout = setTimeout(() => {
-                fetchVouchers(1);
-            }, 500);
+        let activeFilters = readSearchFilters();
+        searchForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            activeFilters = readSearchFilters();
+            fetchVouchers(1);
+        });
+
+        document.getElementById('clearVoucherSearch').addEventListener('click', () => {
+            searchForm.reset();
+            activeFilters = readSearchFilters();
+            fetchVouchers(1);
+            searchInput.focus();
         });
 
         vouchersPagination.addEventListener('click', function (event) {
             const button = event.target.closest('[data-search-page]');
             if (!button || button.disabled) return;
-
             event.preventDefault();
             fetchVouchers(parseInt(button.dataset.searchPage, 10));
         });
 
-        function fetchVouchers(page) {
+        async function fetchVouchers(page) {
             const sequence = ++searchRequestSequence;
+            pendingSearch?.abort();
+            pendingSearch = new AbortController();
             const url = new URL(@json(route('admin.searchVouchers', [], false)), window.location.origin);
-            url.searchParams.set('query', searchInput.value);
+            Object.entries(activeFilters).forEach(([key, value]) => url.searchParams.set(key, value));
             url.searchParams.set('page', page);
-            url.searchParams.set('per_page', 15);
+            searchSubmit.disabled = true;
+            searchStatus.textContent = 'Duke kërkuar…';
+            vouchersTableBody.setAttribute('aria-busy', 'true');
+            vouchersPagination.querySelectorAll('button').forEach(button => button.disabled = true);
 
-            vouchersTableBody.innerHTML = '<tr><td colspan="11" class="text-center text-muted">Duke kërkuar...</td></tr>';
-
-            fetch(url, {
-                headers: {
-                    'Accept': 'application/json'
-                }
-            })
-                .then(response => response.json())
-                .then(payload => {
-                    if (sequence !== searchRequestSequence) return;
-
-                    renderVoucherRows(payload.data || []);
-                    renderSearchPagination(payload.meta || {});
-                })
-                .catch(error => {
-                    console.error('Error fetching search results:', error);
-                    vouchersTableBody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">Kërkimi dështoi.</td></tr>';
+            try {
+                const response = await fetch(url, {
+                    headers: {'Accept': 'application/json'},
+                    signal: pendingSearch.signal,
+                    cache: 'no-store'
                 });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const payload = await response.json();
+                if (sequence !== searchRequestSequence) return;
+                renderVoucherRows(payload.data || []);
+                renderSearchPagination(payload.meta || {});
+                searchStatus.textContent = 'Kërkimi përfundoi';
+            } catch (error) {
+                if (sequence !== searchRequestSequence || error.name === 'AbortError') return;
+                searchStatus.textContent = 'Kërkimi dështoi. Provoni përsëri.';
+                vouchersTableBody.innerHTML = '<tr><td colspan="11" class="text-center text-danger">Kërkimi dështoi.</td></tr>';
+                vouchersPagination.innerHTML = '';
+            } finally {
+                if (sequence === searchRequestSequence) {
+                    searchSubmit.disabled = false;
+                    vouchersTableBody.removeAttribute('aria-busy');
+                }
+            }
         }
 
         function renderVoucherRows(vouchers) {
@@ -327,7 +415,7 @@
                 <td>${escapeHtml(voucher.serial)}</td>
                 <td>${escapeHtml(voucher.unique_identifier)}</td>
                 <td>${escapeHtml(voucher.type_description)}</td>
-                <td>${isSold ? 'Po' : 'Jo'}</td>
+                <td>${isClosed ? '<span class="badge bg-secondary">Arkivuar</span>' : voucher.scanned_at ? '<span class="badge bg-success">Përdorur</span>' : isSold ? '<span class="badge bg-primary">Shitur</span>' : voucher.is_reserved ? '<span class="badge bg-warning text-dark">Rezervuar</span>' : '<span class="badge bg-light text-dark border">Disponueshëm</span>'}</td>
                 <td>${escapeHtml(purchase.email ?? 'N/A')}${multipleWarning}</td>
                 <td>${escapeHtml(purchase.name ?? 'N/A')}${multipleWarning}</td>
                 <td>${escapeHtml(purchase.surname ?? 'N/A')}${multipleWarning}</td>
@@ -336,7 +424,7 @@
                 <td>${escapeHtml(purchase.orderid ?? 'N/A')}</td>
                 <td>`;
 
-            if (isSold && !isClosed) {
+            if (isSold && !isClosed && purchase.id) {
                 row += `
                     <button class="btn btn-sm btn-primary" type="button" onclick="toggleCollapse(${voucher.id})">
                         Menaxho Voucher
@@ -349,7 +437,7 @@
 
             row += `</td></tr>`;
 
-            if (isSold && !isClosed) {
+            if (isSold && !isClosed && purchase.id) {
                 row += `
                     <tr id="collapseRow${voucher.id}" class="d-none">
                         <td colspan="11">
@@ -373,10 +461,7 @@
                         </form>`;
                 } else {
                     row += `
-                        <form action="/admin/voucher/${voucher.id}/refund" method="POST" class="mt-2" onsubmit="return confirm('A jeni i sigurt që dëshironi të ktheni këtë voucher? Ky veprim nuk mund të anullohet.')">
-                            <input type="hidden" name="_token" value="${window.csrfToken}">
-                            <button type="submit" class="btn btn-sm btn-danger">Kthe Voucher (Refund)</button>
-                        </form>`;
+                        <a href="/admin/purchase/${purchase.id}/refunds" class="btn btn-sm btn-danger mt-2">Menaxho rimbursimin</a>`;
                 }
 
                 row += `</div></td></tr>`;
@@ -386,53 +471,17 @@
         }
 
         function renderSearchPagination(meta) {
-            const total = parseInt(meta.total || 0, 10);
-            const currentPage = parseInt(meta.current_page || 1, 10);
-            const lastPage = parseInt(meta.last_page || 1, 10);
-
-            if (total === 0) {
-                vouchersPagination.innerHTML = '<span class="text-muted small">0 rezultate</span>';
-                return;
-            }
-
-            let html = `<div class="d-flex flex-column align-items-center gap-2">
-                <div class="text-muted small">Duke shfaqur ${meta.from ?? 0}-${meta.to ?? 0} nga ${total} rezultate</div>
-                <div class="btn-group btn-group-sm" role="group">`;
-
-            html += paginationButton('Mbrapa', currentPage - 1, currentPage <= 1);
-
-            const start = Math.max(1, currentPage - 2);
-            const end = Math.min(lastPage, currentPage + 2);
-
-            if (start > 1) {
-                html += paginationButton('1', 1, false, currentPage === 1);
-                if (start > 2) {
-                    html += '<button type="button" class="btn btn-outline-secondary" disabled>...</button>';
-                }
-            }
-
-            for (let page = start; page <= end; page++) {
-                html += paginationButton(String(page), page, false, currentPage === page);
-            }
-
-            if (end < lastPage) {
-                if (end < lastPage - 1) {
-                    html += '<button type="button" class="btn btn-outline-secondary" disabled>...</button>';
-                }
-                html += paginationButton(String(lastPage), lastPage, false, currentPage === lastPage);
-            }
-
-            html += paginationButton('Para', currentPage + 1, currentPage >= lastPage);
-            html += '</div></div>';
-
-            vouchersPagination.innerHTML = html;
-        }
-
-        function paginationButton(label, page, disabled, active = false) {
-            return `<button type="button"
-                class="btn ${active ? 'btn-primary' : 'btn-outline-primary'}"
-                data-search-page="${page}"
-                ${disabled ? 'disabled' : ''}>${label}</button>`;
+            const page = Number(meta.current_page || 1);
+            const from = Number(meta.from || 0);
+            const to = Number(meta.to || 0);
+            vouchersPagination.innerHTML = `
+                <div class="d-flex flex-column align-items-center gap-2">
+                    <span class="text-muted small">${from ? 'Duke shfaqur ' + from + '–' + to : '0 rezultate'} · Faqja ${page}</span>
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-primary" data-search-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>Mbrapa</button>
+                        <button type="button" class="btn btn-outline-primary" data-search-page="${page + 1}" ${!meta.has_more ? 'disabled' : ''}>Para</button>
+                    </div>
+                </div>`;
         }
 
         function escapeHtml(value) {
@@ -470,8 +519,11 @@
             color: #ffffff;
         }
         .table-responsive {
-            overflow: visible !important;
+            overflow-x: auto;
         }
+        .voucher-search-panel { background: #f8fafc; }
+        #voucherSearchStatus { min-height: 1.25rem; }
+        #vouchersTableBody[aria-busy="true"] { opacity: .55; pointer-events: none; }
         .card-body {
             background-color: #f8f9fa;
         }

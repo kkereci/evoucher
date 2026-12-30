@@ -77,6 +77,14 @@
                             </button>
                         </form>
                     </div>
+                    <div class="col-md-4">
+                        <form action="{{ route('admin.statistics.export') }}" method="GET">
+                            <input type="hidden" name="report" value="voucher_refunds">
+                            <input type="hidden" name="from" value="{{ $filters['from'] }}">
+                            <input type="hidden" name="to" value="{{ $filters['to'] }}">
+                            <button type="submit" class="btn btn-outline-dark w-100">Rimbursimet (Finance)</button>
+                        </form>
+                    </div>
                 </div>
             </div>
 

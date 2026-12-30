@@ -287,9 +287,13 @@ class CredinsService
             if (!$this->validateMac($response)) {
                 throw new Exception('Invalid MAC');
             }
-            $payment = Credins::where('orderid', $response['ORDERID'])->first();
+            return DB::transaction(function () use ($response) {
+            $payment = Credins::where('orderid', $response['ORDERID'])->lockForUpdate()->first();
             if (!$payment) {
                 throw new Exception('Payment record not found');
+            }
+            if ($payment->hasRecordedRefund()) {
+                return ['is_success' => false, 'refunded' => true, 'message' => 'Refund recorded; payment unchanged.'];
             }
 
             $payment->update([
@@ -305,6 +309,7 @@ class CredinsService
                 'is_success' => $response['RESULT'] == '00',
                 'message' => $response['RESULT'] == '00' ? 'Payment successful' : 'Payment failed',
             ];
+            });
         } catch (Exception $e) {
             return [
                 'is_success' => false,
@@ -314,7 +319,10 @@ class CredinsService
     }
 
     public function checkOrderStatus(Credins $payment): array
-{
+    {
+        if ($payment->hasRecordedRefund()) {
+            return ['success' => false, 'error' => 'Refund recorded; reconcile in the bank panel.'];
+        }
     if (!$payment->orderid) {
         return ['success' => false, 'error' => 'Payment record is missing an ORDERID.'];
     }
@@ -608,6 +616,9 @@ class CredinsService
 
     public function finalizeSuccessfulPayment(Credins $payment, bool $force = false): array
     {
+        if ($payment->hasRecordedRefund()) {
+            return ['completed' => false, 'mail_sent' => false, 'message' => 'Refund recorded; use admin resend for remaining vouchers.'];
+        }
         if ($payment->status !== 'success' || $payment->result !== '00') {
             return [
                 'completed' => false,
@@ -659,6 +670,9 @@ class CredinsService
         }
 
         $updatedVouchers = $this->markPurchaseVouchersSold($payment, $purchase);
+        if ($updatedVouchers->isEmpty()) {
+            return ['completed' => false, 'mail_sent' => false, 'message' => 'No vouchers available for fulfilment.'];
+        }
 
         $mailResult = $this->sendVoucherEmail(
             $payment,
@@ -685,6 +699,9 @@ class CredinsService
 
     public function needsVoucherFulfilment(Credins $payment): bool
     {
+        if ($payment->hasRecordedRefund()) {
+            return false;
+        }
         if ($payment->status !== 'success' || $payment->result !== '00') {
             return false;
         }
@@ -744,7 +761,12 @@ class CredinsService
 
         $changedVoucherIds = [];
 
-        $updatedVouchers = DB::transaction(function () use ($vouchers, &$changedVoucherIds) {
+        $updatedVouchers = DB::transaction(function () use ($payment, $purchase, &$changedVoucherIds) {
+            $lockedPayment = Credins::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($lockedPayment->hasRecordedRefund()) {
+                return collect();
+            }
+            $vouchers = $purchase->vouchers()->lockForUpdate()->get();
             return $vouchers->map(function ($voucher) use (&$changedVoucherIds) {
                 if (!$voucher->is_sold || $voucher->is_reserved) {
                     $changedVoucherIds[] = $voucher->id;
@@ -864,6 +886,11 @@ class CredinsService
 
     private function applyOrderStatusResponse(Credins $payment, array $response, string $reqRefNum, string $rawBody): bool
     {
+        return DB::transaction(function () use ($payment, $response, $reqRefNum, $rawBody) {
+            $payment = Credins::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($payment->hasRecordedRefund()) {
+                return false;
+            }
         $update = [];
         $statusUpdated = false;
 
@@ -926,6 +953,7 @@ class CredinsService
         }
 
         return $statusUpdated;
+        });
     }
 
     private function persistOrderStatusMetadata(Credins $payment, array $response, string $reqRefNum, array $update = [], ?string $rawBody = null): void

@@ -41,6 +41,8 @@ class VoucherTransactionsExport implements FromArray, WithHeadings, WithTitle
             'Voucher Type',
             'Credins Result',
             'Credins Updated At',
+            'Original Amount',
+            'Refunded Amount',
         ];
     }
 
@@ -50,6 +52,7 @@ class VoucherTransactionsExport implements FromArray, WithHeadings, WithTitle
             ->join('purchase_voucher as pv', 'v.id', '=', 'pv.voucher_id')
             ->join('purchases as p', 'p.id', '=', 'pv.purchase_id')
             ->join('credins as c', 'c.orderid', '=', 'p.orderid')
+            ->leftJoinSub(DB::table('voucher_refunds')->selectRaw('payment_id, SUM(amount_minor) as refunded')->groupBy('payment_id'), 'r', 'r.payment_id', '=', 'c.id')
             ->whereBetween('c.updated_at', [$this->from, $this->to])
             ->where('v.is_sold', 1)
             ->orderBy('c.transactionid')
@@ -67,6 +70,7 @@ class VoucherTransactionsExport implements FromArray, WithHeadings, WithTitle
                 'c.email',
                 'c.orderid as credins_orderid',
                 'c.amount',
+                DB::raw('COALESCE(r.refunded, 0) as refunded'),
                 'c.currency',
                 'v.type',
                 'c.result',
@@ -86,7 +90,7 @@ class VoucherTransactionsExport implements FromArray, WithHeadings, WithTitle
                     $row->transactionid,
                     $row->email,
                     $row->credins_orderid,
-                    $row->amount,
+                    max(0, (float) $row->amount - (float) $row->refunded),
                     match (strtoupper(trim((string) $row->currency))) {
                         '008', '8', 'ALL', 'LEK', 'LEKE' => 'ALL',
                         '978', 'EUR' => 'EUR',
@@ -97,6 +101,8 @@ class VoucherTransactionsExport implements FromArray, WithHeadings, WithTitle
                     $row->type,
                     $row->result,
                     $row->updated_at,
+                    $row->amount,
+                    $row->refunded,
                 ];
             })
             ->toArray();

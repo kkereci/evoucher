@@ -311,6 +311,9 @@ class BktS2sController extends Controller
             ]);
         }
 
+        if ($payment->hasRecordedRefund()) {
+            return $this->errorResponse('ORDER_REFUNDED', 'A refund has been recorded for this order.', 409);
+        }
         $existingData = $this->paymentData($payment);
         if ($payment->transactionid && $payment->transactionid !== $payload['transactionReference']) {
             return $this->errorResponse('DUPLICATE_TRANSACTION_REFERENCE', 'Order already has a different transactionReference.', 409);
@@ -394,6 +397,9 @@ class BktS2sController extends Controller
             DB::transaction(function () use ($payment, $payload, $requestId, $payloadHash, $expectedAmount, $expectedCurrency) {
                 $lockedPayment = Credins::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
+                if ($lockedPayment->hasRecordedRefund()) {
+                    throw new \RuntimeException('ORDER_REFUNDED');
+                }
                 if ($lockedPayment->reservation_expires_at && $lockedPayment->reservation_expires_at->isPast()) {
                     throw new \RuntimeException('ORDER_EXPIRED');
                 }
@@ -433,6 +439,9 @@ class BktS2sController extends Controller
                 ]);
             });
         } catch (\RuntimeException $exception) {
+            if ($exception->getMessage() === 'ORDER_REFUNDED') {
+                return $this->errorResponse('ORDER_REFUNDED', 'A refund has been recorded for this order.', 409);
+            }
             if ($exception->getMessage() === 'ORDER_EXPIRED') {
                 $freshPayment = $payment->fresh();
                 if ($freshPayment) {

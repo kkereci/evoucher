@@ -71,7 +71,9 @@ class OperatorController extends Controller
             'unique_identifier' => 'required|string',
         ]);
 
-        $voucher = Voucher::where('unique_identifier', $request->unique_identifier)->where('is_sold', true)->first();
+        // Serialize redemption against a refund of the same voucher.
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+        $voucher = Voucher::where('unique_identifier', $request->unique_identifier)->where('is_sold', true)->lockForUpdate()->first();
 
         if ($voucher) {
             if ($voucher->scanned_at) {
@@ -92,6 +94,7 @@ class OperatorController extends Controller
             return redirect()->back()->with('error', 'Failed to mark voucher as used.');
         }
         return redirect()->back()->with('error', 'Invalid voucher, or it has not been sold yet.');
+        });
     }
 
     public function verifySpecial(Request $request, SpecialCouponService $specialCoupons)

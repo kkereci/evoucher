@@ -18,8 +18,9 @@ class VoucherTransactionsCurrencyTest extends TestCase
         DB::statement('CREATE TABLE vouchers (id INTEGER, serial TEXT, status TEXT, scanned_at TEXT, is_sold INTEGER, type TEXT)');
         DB::statement('CREATE TABLE purchases (id INTEGER, orderid TEXT, currency TEXT)');
         DB::statement('CREATE TABLE purchase_voucher (voucher_id INTEGER, purchase_id INTEGER)');
-        DB::statement('CREATE TABLE credins (orderid TEXT, status TEXT, source TEXT, channel TEXT, transactionid TEXT, email TEXT, amount NUMERIC, currency TEXT, result TEXT, updated_at TEXT)');
+        DB::statement('CREATE TABLE credins (id INTEGER PRIMARY KEY, orderid TEXT, status TEXT, source TEXT, channel TEXT, transactionid TEXT, email TEXT, amount NUMERIC, currency TEXT, result TEXT, updated_at TEXT)');
 
+        DB::statement('CREATE TABLE voucher_refunds (payment_id INTEGER, amount_minor INTEGER)');
         $currencies = ['978', '008', 'eur', 'ALL', null, 'GBP'];
         foreach ($currencies as $id => $currency) {
             DB::table('vouchers')->insert(['id' => $id, 'serial' => "serial-$id", 'is_sold' => 1]);

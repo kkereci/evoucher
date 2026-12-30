@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminLoginController;
 use App\Http\Controllers\DocumentTypeController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\OperatorController;
+use App\Http\Controllers\VoucherRefundController;
 use Illuminate\Support\Facades\Route;
 
 // Admin-only routes
@@ -14,7 +15,8 @@ Route::middleware(['checkPort', 'auth:admin', 'admin'])->prefix('admin')->group(
     Route::post('/upload', [AdminController::class, 'upload'])->name('admin.upload');
     Route::post('/voucher/{id}/resend-email', [AdminController::class, 'resendEmail'])->name('admin.resendEmail');
     Route::post('/voucher/{id}/removeScan', [AdminController::class, 'removeScan'])->name('admin.removeScan');
-    Route::post('/voucher/{id}/refund', [AdminController::class, 'refundVoucher'])->name('admin.refundVoucher');
+    Route::get('/purchase/{id}/refunds', [VoucherRefundController::class, 'show'])->name('admin.refunds.show');
+    Route::post('/purchase/{id}/refunds', [VoucherRefundController::class, 'store'])->name('admin.refunds.store');
     Route::post('/payments/order-status', [AdminController::class, 'manualOrderStatus'])->name('admin.payments.order-status');
     Route::get('/reports/export', [AdminController::class, 'export'])->name('admin.reports.export');
     Route::get('/statistics', [AdminController::class, 'statistics'])->name('admin.statistics');

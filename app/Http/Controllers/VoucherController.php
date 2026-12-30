@@ -43,6 +43,9 @@ class VoucherController extends Controller
         Log::info('URLMS Response:', ['response' => $request]);
 
         $response = $this->credinsService->registerResponse($request->all());
+        if (!empty($response['refunded'])) {
+            return response()->json(['message' => 'Refund recorded; payment unchanged.']);
+        }
         Log::info('Received payment response', ['response' => $response]);
 
         $responseData = $request->query();
@@ -71,6 +74,12 @@ class VoucherController extends Controller
             DB::beginTransaction();
 
             try {
+                $lockedPayment = Credins::where('orderid', $purchase->orderid)->lockForUpdate()->firstOrFail();
+                if ($lockedPayment->hasRecordedRefund()) {
+                    DB::commit();
+                    return response()->json(['message' => 'Refund recorded; payment unchanged.']);
+                }
+                $vouchers = $purchase->vouchers()->lockForUpdate()->get();
                 Log::info('Vouchers before updating', [
                     'purchase_id' => $purchase->id,
                     'vouchers' => json_encode($vouchers->toArray())
@@ -218,13 +227,18 @@ class VoucherController extends Controller
             Log::warning('Payment failed: UID not provided.');
             return redirect()->route('voucher.form')->with('error', 'Pagesa dështoi. Ju lutem provoni përsëri.');
         }
-        $credins = Credins::where('uid', $uid)->whereNotNull('result')->first();
+        return DB::transaction(function () use ($uid) {
+        $credins = Credins::where('uid', $uid)->whereNotNull('result')->lockForUpdate()->first();
 
         if (!$credins) {
             Log::warning("Payment failed: No Credins record found for UID {$uid}");
             return redirect()->route('voucher.form')->with('error', 'Pagesa dështoi. Ju lutem provoni përsëri.');
         }
 
+        // A browser failure return must never detach successful or refunded vouchers.
+        if (strtolower((string) $credins->status) === 'success' || $credins->hasRecordedRefund()) {
+            return redirect()->route('voucher.form')->with('error', 'Payment already completed or refunded.');
+        }
         $resultCode = $credins->result;
         $message = app(CredinsService::class)->analyzeResult($resultCode)['al'] ?? 'Pagesa dështoi.';
 
@@ -250,6 +264,7 @@ class VoucherController extends Controller
         }
 
         return redirect()->route('voucher.form')->with('error', $message);
+        });
     }
 
     public function purchase(Request $request)
